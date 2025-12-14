@@ -1,0 +1,33 @@
+# Binaries
+cve-lookup
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Output of go coverage tool
+*.out
+
+# Dependency directories
+vendor/
+
+# Go workspace file
+go.work
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# State files
+.cve-lookup-state.enc
+
+# OS files
+.DS_Store
+Thumbs.db
