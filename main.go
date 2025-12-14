@@ -212,6 +212,13 @@ func (a *App) addDomain() {
 				a.domainList.AddDomain(domain)
 				a.nmapLog.LogInfo(fmt.Sprintf("Added domain: %s", domainName))
 
+				// Save state immediately
+				if err := a.stateManager.Save(); err != nil {
+					a.nmapLog.LogError(fmt.Sprintf("Failed to save state: %s", err))
+				} else {
+					a.nmapLog.LogInfo("State saved successfully")
+				}
+
 				// Resolve domain IP in background
 				go func(d *models.Domain) {
 					a.domainHandler.ResolveDomain(d)
@@ -232,12 +239,15 @@ func (a *App) addDomain() {
 								a.domainInfo.UpdateDetails(d.GetInfo())
 							}
 						}
+						
+						// Save state again after IP is resolved
+						if err := a.stateManager.Save(); err != nil {
+							a.nmapLog.LogError(fmt.Sprintf("Failed to save state after IP resolution: %s", err))
+						} else {
+							a.nmapLog.LogInfo(fmt.Sprintf("Updated state with IP for %s", d.Name))
+						}
 					})
 				}(domain)
-
-				if err := a.stateManager.Save(); err != nil {
-					a.nmapLog.LogError(fmt.Sprintf("Failed to save state: %s", err))
-				}
 			}
 		}
 		a.app.SetRoot(a.grid, true)
