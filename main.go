@@ -208,9 +208,32 @@ func (a *App) addDomain() {
 			if err != nil {
 				a.nmapLog.LogError(fmt.Sprintf("Failed to add domain: %s", err))
 			} else {
-				a.domainHandler.ResolveDomain(domain)
+				// Add domain to list immediately
 				a.domainList.AddDomain(domain)
 				a.nmapLog.LogInfo(fmt.Sprintf("Added domain: %s", domainName))
+
+				// Resolve domain IP in background
+				go func(d *models.Domain) {
+					a.domainHandler.ResolveDomain(d)
+					a.app.QueueUpdateDraw(func() {
+						// Update the domain in the list with the resolved IP
+						index := -1
+						for i, dom := range a.domainList.GetDomains() {
+							if dom.Name == d.Name {
+								index = i
+								break
+							}
+						}
+						if index >= 0 {
+							a.domainList.UpdateDomain(index, d)
+							// If this domain is selected, update the info panel
+							selected, _ := a.domainList.GetSelected()
+							if selected != nil && selected.Name == d.Name {
+								a.domainInfo.UpdateDetails(d.GetInfo())
+							}
+						}
+					})
+				}(domain)
 
 				if err := a.stateManager.Save(); err != nil {
 					a.nmapLog.LogError(fmt.Sprintf("Failed to save state: %s", err))
