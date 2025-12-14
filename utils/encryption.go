@@ -42,7 +42,7 @@ func (e *Encryptor) Encrypt(plaintext []byte) ([]byte, error) {
 	}
 
 	ciphertext := gcm.Seal(nonce, nonce, plaintext, nil)
-	
+
 	// Encode to base64 for safe storage
 	encoded := base64.StdEncoding.EncodeToString(ciphertext)
 	return []byte(encoded), nil

@@ -19,7 +19,7 @@ type StateManager struct {
 func NewStateManager(password string) *StateManager {
 	homeDir, _ := os.UserHomeDir()
 	filePath := filepath.Join(homeDir, ".cve-lookup-state.enc")
-	
+
 	return &StateManager{
 		state:     models.NewAppState(),
 		encryptor: utils.NewEncryptor(password),
@@ -39,19 +39,19 @@ func (sm *StateManager) Save() error {
 	if err != nil {
 		return fmt.Errorf("failed to serialize state: %w", err)
 	}
-	
+
 	// Encrypt the data
 	encryptedData, err := sm.encryptor.Encrypt(jsonData)
 	if err != nil {
 		return fmt.Errorf("failed to encrypt state: %w", err)
 	}
-	
+
 	// Write to file
 	err = os.WriteFile(sm.filePath, encryptedData, 0600)
 	if err != nil {
 		return fmt.Errorf("failed to write state file: %w", err)
 	}
-	
+
 	return nil
 }
 
@@ -62,26 +62,26 @@ func (sm *StateManager) Load() error {
 		// File doesn't exist, start with new state
 		return nil
 	}
-	
+
 	// Read encrypted data
 	encryptedData, err := os.ReadFile(sm.filePath)
 	if err != nil {
 		return fmt.Errorf("failed to read state file: %w", err)
 	}
-	
+
 	// Decrypt the data
 	jsonData, err := sm.encryptor.Decrypt(encryptedData)
 	if err != nil {
 		return fmt.Errorf("failed to decrypt state (wrong password?): %w", err)
 	}
-	
+
 	// Deserialize JSON
 	newState := models.NewAppState()
 	err = newState.FromJSON(jsonData)
 	if err != nil {
 		return fmt.Errorf("failed to deserialize state: %w", err)
 	}
-	
+
 	sm.state = newState
 	return nil
 }
@@ -94,7 +94,7 @@ func (sm *StateManager) AddDomain(domain *models.Domain) {
 // AddCVE adds a CVE to the state
 func (sm *StateManager) AddCVE(cve *models.CVE) {
 	sm.state.AddCVE(cve)
-	
+
 	// Update CVE count for the domain
 	for _, domain := range sm.state.Domains {
 		if domain.Name == cve.DomainName {

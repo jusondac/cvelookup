@@ -32,12 +32,12 @@ func (d *Domain) GetInfo() map[string]string {
 	info["Added At"] = d.AddedAt.Format("2006-01-02 15:04:05")
 	info["Status"] = d.Status
 	info["CVE Count"] = fmt.Sprintf("%d", d.CVECount)
-	
+
 	if !d.LastChecked.IsZero() {
 		info["Last Checked"] = d.LastChecked.Format("2006-01-02 15:04:05")
 	} else {
 		info["Last Checked"] = "Never"
 	}
-	
+
 	return info
 }

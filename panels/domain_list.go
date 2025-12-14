@@ -2,6 +2,7 @@ package panels
 
 import (
 	"cve-lookup/models"
+
 	"github.com/rivo/tview"
 )
 

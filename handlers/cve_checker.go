@@ -37,17 +37,17 @@ func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 	if cc.onLog != nil {
 		cc.onLog("INFO", fmt.Sprintf("Starting CVE scan for %s", domain.Name))
 	}
-	
+
 	// Simulate scanning delay
 	time.Sleep(500 * time.Millisecond)
-	
+
 	// Update domain status
 	domain.Status = "scanning"
 	domain.LastChecked = time.Now()
-	
+
 	// Simulate finding CVEs (random for demonstration)
 	numCVEs := rand.Intn(5) // 0-4 CVEs
-	
+
 	if numCVEs == 0 {
 		if cc.onLog != nil {
 			cc.onLog("INFO", fmt.Sprintf("No CVEs found for %s", domain.Name))
@@ -56,31 +56,31 @@ func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 		if cc.onLog != nil {
 			cc.onLog("SCAN", fmt.Sprintf("Found %d potential CVEs for %s", numCVEs, domain.Name))
 		}
-		
+
 		for i := 0; i < numCVEs; i++ {
 			cve := cc.generateMockCVE(domain.Name, i)
 			cc.stateManager.AddCVE(cve)
-			
+
 			if cc.onLog != nil {
 				cc.onLog("CVE", fmt.Sprintf("Found %s on %s (Severity: %s)", cve.ID, domain.Name, cve.Severity))
 			}
-			
+
 			if cc.onCVEFound != nil {
 				cc.onCVEFound(cve)
 			}
-			
+
 			// Simulate scanning delay between CVEs
 			time.Sleep(200 * time.Millisecond)
 		}
 	}
-	
+
 	// Update domain status
 	domain.Status = "active"
-	
+
 	if cc.onLog != nil {
 		cc.onLog("INFO", fmt.Sprintf("Completed CVE scan for %s", domain.Name))
 	}
-	
+
 	return nil
 }
 
@@ -88,16 +88,16 @@ func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 func (cc *CVEChecker) generateMockCVE(domainName string, index int) *models.CVE {
 	year := 2020 + rand.Intn(5)
 	id := fmt.Sprintf("CVE-%d-%05d", year, rand.Intn(99999))
-	
+
 	severities := []string{"critical", "high", "medium", "low"}
 	severity := severities[rand.Intn(len(severities))]
-	
+
 	ports := []string{"80", "443", "22", "21", "3306", "5432", "8080"}
 	port := ports[rand.Intn(len(ports))]
-	
+
 	services := []string{"HTTP", "HTTPS", "SSH", "FTP", "MySQL", "PostgreSQL", "Tomcat"}
 	service := services[rand.Intn(len(services))]
-	
+
 	descriptions := []string{
 		"Buffer overflow vulnerability allowing remote code execution",
 		"SQL injection vulnerability in authentication module",
@@ -108,7 +108,7 @@ func (cc *CVEChecker) generateMockCVE(domainName string, index int) *models.CVE 
 		"Information disclosure vulnerability in error messages",
 	}
 	description := descriptions[rand.Intn(len(descriptions))]
-	
+
 	return models.NewCVE(id, domainName, description, severity, port, service)
 }
 

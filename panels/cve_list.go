@@ -3,6 +3,7 @@ package panels
 import (
 	"cve-lookup/models"
 	"fmt"
+
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )

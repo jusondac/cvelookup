@@ -2,9 +2,10 @@ package panels
 
 import (
 	"fmt"
+	"time"
+
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
-	"time"
 )
 
 // NmapLogPanel represents the nmap log panel (Panel A)

@@ -13,23 +13,23 @@ import (
 
 // App represents the main application
 type App struct {
-	app *tview.Application
+	app  *tview.Application
 	grid *tview.Grid
-	
+
 	// Panels
 	domainList *panels.DomainListPanel
 	domainInfo *panels.DomainInfoPanel
-	cveList *panels.CVEListPanel
-	nmapLog *panels.NmapLogPanel
-	helpText *tview.TextView
-	titleText *tview.TextView
-	
+	cveList    *panels.CVEListPanel
+	nmapLog    *panels.NmapLogPanel
+	helpText   *tview.TextView
+	titleText  *tview.TextView
+
 	// Handlers
-	stateManager *handlers.StateManager
+	stateManager  *handlers.StateManager
 	domainHandler *handlers.DomainHandler
-	cveChecker *handlers.CVEChecker
-	nmapScanner *handlers.NmapScanner
-	
+	cveChecker    *handlers.CVEChecker
+	nmapScanner   *handlers.NmapScanner
+
 	// State
 	focusIndex int
 	focusables []tview.Primitive
@@ -38,48 +38,48 @@ type App struct {
 // NewApp creates a new application instance
 func NewApp() *App {
 	application := tview.NewApplication()
-	
+
 	// Initialize state manager with default password
 	stateManager := handlers.NewStateManager("default-password-change-me")
-	
+
 	// Initialize handlers
 	domainHandler := handlers.NewDomainHandler(stateManager)
 	cveChecker := handlers.NewCVEChecker(stateManager)
 	nmapScanner := handlers.NewNmapScanner()
-	
+
 	// Initialize panels
 	domainList := panels.NewDomainListPanel()
 	domainInfo := panels.NewDomainInfoPanel()
 	cveList := panels.NewCVEListPanel()
 	nmapLog := panels.NewNmapLogPanel()
-	
+
 	// Create title text
 	titleText := tview.NewTextView()
 	titleText.SetTextAlign(tview.AlignCenter)
 	titleText.SetText("[::b][cyan]CVE LOOKUP PANEL[::-]")
 	titleText.SetDynamicColors(true)
-	
+
 	// Create help text
 	helpText := tview.NewTextView()
 	helpText.SetTextAlign(tview.AlignCenter)
 	helpText.SetText("[yellow]a[white]:Add Domain | [yellow]c[white]:Check CVE | [yellow]↑/↓[white]:Navigate | [yellow]Tab[white]:Switch Panel | [yellow]i/k[white]:CVE Up/Down | [yellow]q[white]:Quit")
 	helpText.SetDynamicColors(true)
-	
+
 	app := &App{
-		app: application,
-		domainList: domainList,
-		domainInfo: domainInfo,
-		cveList: cveList,
-		nmapLog: nmapLog,
-		helpText: helpText,
-		titleText: titleText,
-		stateManager: stateManager,
+		app:           application,
+		domainList:    domainList,
+		domainInfo:    domainInfo,
+		cveList:       cveList,
+		nmapLog:       nmapLog,
+		helpText:      helpText,
+		titleText:     titleText,
+		stateManager:  stateManager,
 		domainHandler: domainHandler,
-		cveChecker: cveChecker,
-		nmapScanner: nmapScanner,
-		focusIndex: 0,
+		cveChecker:    cveChecker,
+		nmapScanner:   nmapScanner,
+		focusIndex:    0,
 	}
-	
+
 	// Setup focusable elements
 	app.focusables = []tview.Primitive{
 		domainList,
@@ -87,16 +87,16 @@ func NewApp() *App {
 		cveList,
 		nmapLog,
 	}
-	
+
 	// Setup callbacks
 	app.setupCallbacks()
-	
+
 	// Create grid layout
 	app.createLayout()
-	
+
 	// Setup keyboard shortcuts
 	app.setupKeyboard()
-	
+
 	return app
 }
 
@@ -106,25 +106,25 @@ func (a *App) createLayout() {
 	grid.SetRows(1, 0, 0, 0, 0, 1)
 	grid.SetColumns(0, 0, 0, 0, 0)
 	grid.SetBorders(false)
-	
+
 	// Title at top
 	grid.AddItem(a.titleText, 0, 0, 1, 5, 0, 0, false)
-	
+
 	// Panel X (Domain List)
 	grid.AddItem(a.domainList, 1, 0, 4, 1, 0, 0, true)
-	
+
 	// Panel Y (Domain Info)
 	grid.AddItem(a.domainInfo, 1, 1, 2, 2, 0, 0, false)
-	
+
 	// Panel Z (CVE List)
 	grid.AddItem(a.cveList, 1, 3, 2, 2, 0, 0, false)
-	
+
 	// Panel A (Nmap Logs)
 	grid.AddItem(a.nmapLog, 3, 1, 2, 4, 0, 0, false)
-	
+
 	// Help text at bottom
 	grid.AddItem(a.helpText, 5, 0, 1, 5, 0, 0, false)
-	
+
 	a.grid = grid
 }
 
@@ -134,17 +134,17 @@ func (a *App) setupCallbacks() {
 	a.domainList.SetOnSelect(func(index int, domain *models.Domain) {
 		a.onDomainSelected(domain)
 	})
-	
+
 	// CVE checker callbacks
 	a.cveChecker.SetLogCallback(func(level, message string) {
 		a.nmapLog.Log(level, message)
 	})
-	
+
 	a.cveChecker.SetCVEFoundCallback(func(cve *models.CVE) {
 		a.cveList.AddCVE(cve)
 		a.app.Draw()
 	})
-	
+
 	// Nmap scanner callback
 	a.nmapScanner.SetLogCallback(func(level, message string) {
 		a.nmapLog.Log(level, message)
@@ -153,7 +153,7 @@ func (a *App) setupCallbacks() {
 
 // setupKeyboard sets up keyboard shortcuts
 func (a *App) setupKeyboard() {
-	a.app.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	a.grid.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyRune:
 			switch event.Rune() {
@@ -195,13 +195,13 @@ func (a *App) addDomain() {
 	form.SetBorder(true)
 	form.SetTitle(" Add New Domain ")
 	form.SetTitleAlign(tview.AlignCenter)
-	
+
 	var domainName string
-	
+
 	form.AddInputField("Domain Name", "", 40, nil, func(text string) {
 		domainName = text
 	})
-	
+
 	form.AddButton("Add", func() {
 		if domainName != "" {
 			domain, err := a.domainHandler.AddDomain(domainName)
@@ -211,7 +211,7 @@ func (a *App) addDomain() {
 				a.domainHandler.ResolveDomain(domain)
 				a.domainList.AddDomain(domain)
 				a.nmapLog.LogInfo(fmt.Sprintf("Added domain: %s", domainName))
-				
+
 				if err := a.stateManager.Save(); err != nil {
 					a.nmapLog.LogError(fmt.Sprintf("Failed to save state: %s", err))
 				}
@@ -220,12 +220,15 @@ func (a *App) addDomain() {
 		a.app.SetRoot(a.grid, true)
 		a.app.SetFocus(a.domainList)
 	})
-	
+
 	form.AddButton("Cancel", func() {
 		a.app.SetRoot(a.grid, true)
 		a.app.SetFocus(a.domainList)
 	})
-	
+
+	// Remove input capture from form to allow normal typing
+	form.SetInputCapture(nil)
+
 	a.app.SetRoot(form, true)
 	a.app.SetFocus(form)
 }
@@ -237,18 +240,18 @@ func (a *App) checkCVE() {
 		a.nmapLog.LogWarning("No domain selected")
 		return
 	}
-	
+
 	a.nmapLog.LogInfo(fmt.Sprintf("Initiating security scan for %s", domain.Name))
-	
+
 	go func() {
 		a.domainHandler.UpdateDomainStatus(domain, "scanning")
 		a.app.QueueUpdateDraw(func() {
 			a.domainList.UpdateDomain(a.domainList.GetCurrentItem(), domain)
 		})
-		
+
 		a.nmapScanner.ScanDomain(domain)
 		a.cveChecker.CheckDomain(domain)
-		
+
 		a.domainHandler.UpdateDomainStatus(domain, "active")
 		a.app.QueueUpdateDraw(func() {
 			a.domainList.UpdateDomain(a.domainList.GetCurrentItem(), domain)
@@ -256,7 +259,7 @@ func (a *App) checkCVE() {
 			a.cveList.SetCVEs(cves)
 			a.domainInfo.UpdateDetails(domain.GetInfo())
 		})
-		
+
 		if err := a.stateManager.Save(); err != nil {
 			a.nmapLog.LogError(fmt.Sprintf("Failed to save state: %s", err))
 		}
@@ -285,15 +288,15 @@ func (a *App) loadState() {
 		a.nmapLog.LogInfo("Starting with fresh state")
 		return
 	}
-	
+
 	domains := a.stateManager.GetDomains()
 	a.domainList.SetDomains(domains)
-	
+
 	if len(domains) > 0 {
 		a.domainList.SetCurrentItem(0)
 		a.onDomainSelected(domains[0])
 	}
-	
+
 	a.nmapLog.LogInfo(fmt.Sprintf("Loaded %d domains from saved state", len(domains)))
 }
 
@@ -306,7 +309,7 @@ func (a *App) Run() error {
 
 func main() {
 	app := NewApp()
-	
+
 	if err := app.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

@@ -7,18 +7,18 @@ import (
 
 // AppState represents the application state to be persisted
 type AppState struct {
-	Domains      []*Domain `json:"domains"`
-	CVEs         []*CVE    `json:"cves"`
-	LastSaved    time.Time `json:"last_saved"`
-	SelectedDomain int     `json:"selected_domain"`
+	Domains        []*Domain `json:"domains"`
+	CVEs           []*CVE    `json:"cves"`
+	LastSaved      time.Time `json:"last_saved"`
+	SelectedDomain int       `json:"selected_domain"`
 }
 
 // NewAppState creates a new application state
 func NewAppState() *AppState {
 	return &AppState{
-		Domains:      make([]*Domain, 0),
-		CVEs:         make([]*CVE, 0),
-		LastSaved:    time.Now(),
+		Domains:        make([]*Domain, 0),
+		CVEs:           make([]*CVE, 0),
+		LastSaved:      time.Now(),
 		SelectedDomain: -1,
 	}
 }
