@@ -151,7 +151,7 @@ func (a *App) processCVECheckAsync(domain *models.Domain, domainIndex int) {
 	}()
 
 	// Create context with timeout for entire scan operation
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 600*time.Second)
 	defer cancel()
 
 	// Update status to scanning - atomic UI update
@@ -161,7 +161,7 @@ func (a *App) processCVECheckAsync(domain *models.Domain, domainIndex int) {
 	})
 
 	// Nmap scan with context timeout (blocking operation in goroutine)
-	nmapCtx, nmapCancel := context.WithTimeout(ctx, 30*time.Second)
+	nmapCtx, nmapCancel := context.WithTimeout(ctx, 540*time.Second)
 	defer nmapCancel()
 
 	nmapDone := make(chan error, 1)
