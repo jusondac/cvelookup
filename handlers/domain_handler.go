@@ -3,8 +3,7 @@ package handlers
 import (
 	"cve-lookup/models"
 	"fmt"
-	"math/rand"
-	"time"
+	"net"
 )
 
 // DomainHandler handles domain-related operations
@@ -52,15 +51,20 @@ func (dh *DomainHandler) ValidateDomain(name string) bool {
 	return len(name) > 0 && len(name) <= 253
 }
 
-// ResolveDomain simulates resolving a domain to IP
-// In production, this would use actual DNS resolution
+// ResolveDomain resolves a domain to IP
 func (dh *DomainHandler) ResolveDomain(domain *models.Domain) error {
-	// Simulate DNS resolution delay
-	time.Sleep(100 * time.Millisecond)
+	ips, err := net.LookupHost(domain.Name)
+	if err != nil {
+		return fmt.Errorf("failed to resolve domain: %w", err)
+	}
 
-	// Generate fake IP for demonstration
+	if len(ips) == 0 {
+		return fmt.Errorf("no IP addresses found for domain")
+	}
+
+	// Use the first IP
 	domain.Lock()
-	domain.IP = fmt.Sprintf("192.168.%d.%d", rand.Intn(255), rand.Intn(255))
+	domain.IP = ips[0]
 	domain.Unlock()
 
 	return nil

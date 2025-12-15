@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	"bufio"
 	"cve-lookup/models"
 	"fmt"
-	"math/rand"
-	"time"
+	"os/exec"
+	"strings"
 )
 
 // NmapScanner handles nmap scanning operations
@@ -22,44 +23,50 @@ func (ns *NmapScanner) SetLogCallback(callback func(level, message string)) {
 	ns.onLog = callback
 }
 
-// ScanDomain simulates scanning a domain with nmap
-// In production, this would execute actual nmap commands
+// ScanDomain executes actual nmap command
 func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 	domain.Lock()
 	name := domain.Name
 	ip := domain.IP
 	domain.Unlock()
 
+	if ip == "" {
+		return fmt.Errorf("cannot scan domain without resolved IP")
+	}
+
 	if ns.onLog != nil {
 		ns.onLog("INFO", fmt.Sprintf("Starting nmap scan for %s (%s)", name, ip))
 	}
 
-	// Simulate nmap scan stages
-	stages := []string{
-		"Initiating Ping Scan",
-		"Scanning ports",
-		"Initiating Service scan",
-		"Detecting OS",
-		"NSE: Script scanning",
+	// Run nmap -T4 (aggressive timing) -F (fast scan, top 100 ports)
+	cmd := exec.Command("nmap", "-T4", "-F", ip)
+	
+	// Get stdout pipe
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return fmt.Errorf("failed to get stdout pipe: %w", err)
 	}
 
-	for _, stage := range stages {
-		if ns.onLog != nil {
-			ns.onLog("SCAN", fmt.Sprintf("[%s] %s", name, stage))
-		}
-		time.Sleep(time.Duration(200+rand.Intn(300)) * time.Millisecond)
+	// Start command
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("failed to start nmap: %w", err)
 	}
 
-	// Simulate discovering open ports
-	ports := []string{"22/tcp", "80/tcp", "443/tcp", "3306/tcp"}
-	numPorts := 1 + rand.Intn(len(ports))
-
-	for i := 0; i < numPorts; i++ {
-		port := ports[rand.Intn(len(ports))]
+	// Read output line by line
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
+		line := scanner.Text()
 		if ns.onLog != nil {
-			ns.onLog("INFO", fmt.Sprintf("[%s] Discovered open port %s", name, port))
+			// Filter interesting lines to log
+			if strings.Contains(line, "open") || strings.Contains(line, "Nmap scan report") {
+				ns.onLog("SCAN", fmt.Sprintf("[%s] %s", name, line))
+			}
 		}
-		time.Sleep(100 * time.Millisecond)
+	}
+
+	// Wait for command to finish
+	if err := cmd.Wait(); err != nil {
+		return fmt.Errorf("nmap command failed: %w", err)
 	}
 
 	if ns.onLog != nil {
@@ -71,19 +78,6 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 
 // QuickScan performs a quick port scan
 func (ns *NmapScanner) QuickScan(domain *models.Domain) error {
-	domain.Lock()
-	name := domain.Name
-	domain.Unlock()
-
-	if ns.onLog != nil {
-		ns.onLog("INFO", fmt.Sprintf("Quick scan initiated for %s", name))
-	}
-
-	time.Sleep(500 * time.Millisecond)
-
-	if ns.onLog != nil {
-		ns.onLog("INFO", fmt.Sprintf("Quick scan completed for %s", name))
-	}
-
-	return nil
+	// Re-use ScanDomain for now as it is already fast (-F)
+	return ns.ScanDomain(domain)
 }

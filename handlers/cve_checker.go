@@ -35,11 +35,12 @@ func (cc *CVEChecker) SetCVEFoundCallback(callback func(*models.CVE)) {
 // In production, this would use actual vulnerability scanning tools
 func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 	if cc.onLog != nil {
-		cc.onLog("INFO", fmt.Sprintf("Starting CVE scan for %s", domain.Name))
+		cc.onLog("INFO", fmt.Sprintf("Starting CVE scan for %s (Simulation)", domain.Name))
+		cc.onLog("INFO", "Note: Real CVE lookup requires external vulnerability database/API")
 	}
 
 	// Simulate scanning delay
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(1000 * time.Millisecond)
 
 	// Update domain status
 	domain.Lock()
