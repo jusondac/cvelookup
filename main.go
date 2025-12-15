@@ -239,7 +239,7 @@ func (a *App) addDomain() {
 								a.domainInfo.UpdateDetails(d.GetInfo())
 							}
 						}
-						
+
 						// Save state again after IP is resolved
 						if err := a.stateManager.Save(); err != nil {
 							a.nmapLog.LogError(fmt.Sprintf("Failed to save state after IP resolution: %s", err))
