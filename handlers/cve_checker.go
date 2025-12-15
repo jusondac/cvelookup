@@ -46,34 +46,37 @@ func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 	domain.Lock()
 	domain.Status = "scanning"
 	domain.LastChecked = time.Now()
+	ports := domain.Ports // Copy ports for analysis
 	domain.Unlock()
 
-	// Simulate finding CVEs (random for demonstration)
-	numCVEs := rand.Intn(5) // 0-4 CVEs
-
-	if numCVEs == 0 {
+	if len(ports) == 0 {
 		if cc.onLog != nil {
-			cc.onLog("INFO", fmt.Sprintf("No CVEs found for %s", domain.Name))
+			cc.onLog("INFO", fmt.Sprintf("No open ports found for %s - skipping CVE check", domain.Name))
 		}
-	} else {
-		if cc.onLog != nil {
-			cc.onLog("SCAN", fmt.Sprintf("Found %d potential CVEs for %s", numCVEs, domain.Name))
-		}
+		return nil
+	}
 
-		for i := 0; i < numCVEs; i++ {
-			cve := cc.generateMockCVE(domain.Name, i)
+	// Generate mock CVEs based on discovered ports
+	if cc.onLog != nil {
+		cc.onLog("SCAN", fmt.Sprintf("Analyzing %d open ports for vulnerabilities...", len(ports)))
+	}
+
+	for _, port := range ports {
+		// Simulate finding CVEs for this service
+		// In a real app, we would query a DB with the service name and version
+		if shouldGenerateCVE(port.Service) {
+			cve := cc.generateMockCVEForService(domain.Name, port)
 			cc.stateManager.AddCVE(cve)
 
 			if cc.onLog != nil {
-				cc.onLog("CVE", fmt.Sprintf("Found %s on %s (Severity: %s)", cve.ID, domain.Name, cve.Severity))
+				cc.onLog("CVE", fmt.Sprintf("Found %s on %s (Port: %s, Service: %s)", cve.ID, domain.Name, port.Port, port.Service))
 			}
 
 			if cc.onCVEFound != nil {
 				cc.onCVEFound(cve)
 			}
 
-			// Simulate scanning delay between CVEs
-			time.Sleep(200 * time.Millisecond)
+			time.Sleep(100 * time.Millisecond)
 		}
 	}
 
@@ -89,19 +92,19 @@ func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 	return nil
 }
 
-// generateMockCVE generates a mock CVE for demonstration
-func (cc *CVEChecker) generateMockCVE(domainName string, index int) *models.CVE {
+// shouldGenerateCVE determines if we should simulate a CVE for a service
+func shouldGenerateCVE(service string) bool {
+	// 30% chance of finding a CVE for any given service
+	return rand.Float32() < 0.3
+}
+
+// generateMockCVEForService generates a mock CVE based on real service info
+func (cc *CVEChecker) generateMockCVEForService(domainName string, port models.PortInfo) *models.CVE {
 	year := 2020 + rand.Intn(5)
 	id := fmt.Sprintf("CVE-%d-%05d", year, rand.Intn(99999))
 
 	severities := []string{"critical", "high", "medium", "low"}
 	severity := severities[rand.Intn(len(severities))]
-
-	ports := []string{"80", "443", "22", "21", "3306", "5432", "8080"}
-	port := ports[rand.Intn(len(ports))]
-
-	services := []string{"HTTP", "HTTPS", "SSH", "FTP", "MySQL", "PostgreSQL", "Tomcat"}
-	service := services[rand.Intn(len(services))]
 
 	descriptions := []string{
 		"Buffer overflow vulnerability allowing remote code execution",
@@ -114,7 +117,7 @@ func (cc *CVEChecker) generateMockCVE(domainName string, index int) *models.CVE 
 	}
 	description := descriptions[rand.Intn(len(descriptions))]
 
-	return models.NewCVE(id, domainName, description, severity, port, service)
+	return models.NewCVE(id, domainName, description, severity, port.Port, port.Service)
 }
 
 // GetCVEsForDomain returns all CVEs for a specific domain
