@@ -25,8 +25,13 @@ func (ns *NmapScanner) SetLogCallback(callback func(level, message string)) {
 // ScanDomain simulates scanning a domain with nmap
 // In production, this would execute actual nmap commands
 func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
+	domain.Lock()
+	name := domain.Name
+	ip := domain.IP
+	domain.Unlock()
+
 	if ns.onLog != nil {
-		ns.onLog("INFO", fmt.Sprintf("Starting nmap scan for %s (%s)", domain.Name, domain.IP))
+		ns.onLog("INFO", fmt.Sprintf("Starting nmap scan for %s (%s)", name, ip))
 	}
 
 	// Simulate nmap scan stages
@@ -40,7 +45,7 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 
 	for _, stage := range stages {
 		if ns.onLog != nil {
-			ns.onLog("SCAN", fmt.Sprintf("[%s] %s", domain.Name, stage))
+			ns.onLog("SCAN", fmt.Sprintf("[%s] %s", name, stage))
 		}
 		time.Sleep(time.Duration(200+rand.Intn(300)) * time.Millisecond)
 	}
@@ -52,13 +57,13 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 	for i := 0; i < numPorts; i++ {
 		port := ports[rand.Intn(len(ports))]
 		if ns.onLog != nil {
-			ns.onLog("INFO", fmt.Sprintf("[%s] Discovered open port %s", domain.Name, port))
+			ns.onLog("INFO", fmt.Sprintf("[%s] Discovered open port %s", name, port))
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
 
 	if ns.onLog != nil {
-		ns.onLog("INFO", fmt.Sprintf("Nmap scan completed for %s", domain.Name))
+		ns.onLog("INFO", fmt.Sprintf("Nmap scan completed for %s", name))
 	}
 
 	return nil
@@ -66,14 +71,18 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 
 // QuickScan performs a quick port scan
 func (ns *NmapScanner) QuickScan(domain *models.Domain) error {
+	domain.Lock()
+	name := domain.Name
+	domain.Unlock()
+
 	if ns.onLog != nil {
-		ns.onLog("INFO", fmt.Sprintf("Quick scan initiated for %s", domain.Name))
+		ns.onLog("INFO", fmt.Sprintf("Quick scan initiated for %s", name))
 	}
 
 	time.Sleep(500 * time.Millisecond)
 
 	if ns.onLog != nil {
-		ns.onLog("INFO", fmt.Sprintf("Quick scan completed for %s", domain.Name))
+		ns.onLog("INFO", fmt.Sprintf("Quick scan completed for %s", name))
 	}
 
 	return nil

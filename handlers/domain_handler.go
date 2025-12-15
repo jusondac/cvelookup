@@ -40,6 +40,12 @@ func (dh *DomainHandler) AddDomain(name string) (*models.Domain, error) {
 	return domain, nil
 }
 
+// DeleteDomain deletes a domain
+func (dh *DomainHandler) DeleteDomain(name string) error {
+	dh.stateManager.DeleteDomain(name)
+	return nil
+}
+
 // ValidateDomain validates a domain name format
 func (dh *DomainHandler) ValidateDomain(name string) bool {
 	// Simple validation - in production, use proper domain validation
@@ -53,7 +59,9 @@ func (dh *DomainHandler) ResolveDomain(domain *models.Domain) error {
 	time.Sleep(100 * time.Millisecond)
 
 	// Generate fake IP for demonstration
+	domain.Lock()
 	domain.IP = fmt.Sprintf("192.168.%d.%d", rand.Intn(255), rand.Intn(255))
+	domain.Unlock()
 
 	return nil
 }
@@ -65,7 +73,9 @@ func (dh *DomainHandler) GetDomains() []*models.Domain {
 
 // UpdateDomainStatus updates a domain's status
 func (dh *DomainHandler) UpdateDomainStatus(domain *models.Domain, status string) {
+	domain.Lock()
 	domain.Status = status
+	domain.Unlock()
 
 	// Find and update the domain in state
 	for i, d := range dh.stateManager.GetDomains() {

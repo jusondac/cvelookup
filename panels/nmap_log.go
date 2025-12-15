@@ -2,6 +2,7 @@ package panels
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/gdamore/tcell/v2"
@@ -22,9 +23,8 @@ func NewNmapLogPanel() *NmapLogPanel {
 	textView.SetTitle(" Nmap Logs ")
 	textView.SetDynamicColors(true)
 	textView.SetScrollable(true)
-	textView.SetChangedFunc(func() {
-		textView.ScrollToEnd()
-	})
+	// CRITICAL: Do NOT set SetChangedFunc - it causes redraw recursion
+	// Auto-scrolling will be handled manually in refresh()
 
 	panel := &NmapLogPanel{
 		TextView: textView,
@@ -85,11 +85,10 @@ func (p *NmapLogPanel) Clear() {
 
 // refresh updates the display
 func (p *NmapLogPanel) refresh() {
-	content := ""
-	for _, line := range p.lines {
-		content += line + "\n"
-	}
+	content := strings.Join(p.lines, "\n")
 	p.SetText(content)
+	// Manually scroll to end - avoids SetChangedFunc recursion
+	p.ScrollToEnd()
 }
 
 // getLogColor returns the color for a log level

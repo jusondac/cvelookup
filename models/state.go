@@ -28,6 +28,26 @@ func (s *AppState) AddDomain(domain *Domain) {
 	s.Domains = append(s.Domains, domain)
 }
 
+// DeleteDomain removes a domain from the state
+func (s *AppState) DeleteDomain(domainName string) {
+	// Remove domain
+	for i, d := range s.Domains {
+		if d.Name == domainName {
+			s.Domains = append(s.Domains[:i], s.Domains[i+1:]...)
+			break
+		}
+	}
+
+	// Remove associated CVEs
+	var newCVEs []*CVE
+	for _, cve := range s.CVEs {
+		if cve.DomainName != domainName {
+			newCVEs = append(newCVEs, cve)
+		}
+	}
+	s.CVEs = newCVEs
+}
+
 // AddCVE adds a CVE to the state
 func (s *AppState) AddCVE(cve *CVE) {
 	s.CVEs = append(s.CVEs, cve)

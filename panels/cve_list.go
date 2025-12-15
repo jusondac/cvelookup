@@ -13,6 +13,7 @@ type CVEListPanel struct {
 	*tview.Table
 	cves          []*models.CVE
 	selectedIndex int
+	updating      bool // Flag to prevent callback loops during refresh
 }
 
 // NewCVEListPanel creates a new CVE list panel
@@ -67,6 +68,9 @@ func (p *CVEListPanel) Clear() {
 
 // refresh updates the table display
 func (p *CVEListPanel) refresh() {
+	// CRITICAL: Set flag to prevent any callbacks during refresh
+	p.updating = true
+
 	p.Table.Clear()
 	p.setupHeader()
 
@@ -75,6 +79,7 @@ func (p *CVEListPanel) refresh() {
 		cell.SetAlign(tview.AlignCenter)
 		cell.SetExpansion(4)
 		p.SetCell(1, 0, cell)
+		p.updating = false
 		return
 	}
 
@@ -102,6 +107,9 @@ func (p *CVEListPanel) refresh() {
 		serviceCell.SetExpansion(1)
 		p.SetCell(row, 3, serviceCell)
 	}
+
+	// CRITICAL: Clear flag AFTER all operations complete
+	p.updating = false
 }
 
 // ScrollUp scrolls the selection up

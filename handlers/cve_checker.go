@@ -42,8 +42,10 @@ func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 	time.Sleep(500 * time.Millisecond)
 
 	// Update domain status
+	domain.Lock()
 	domain.Status = "scanning"
 	domain.LastChecked = time.Now()
+	domain.Unlock()
 
 	// Simulate finding CVEs (random for demonstration)
 	numCVEs := rand.Intn(5) // 0-4 CVEs
@@ -75,7 +77,9 @@ func (cc *CVEChecker) CheckDomain(domain *models.Domain) error {
 	}
 
 	// Update domain status
+	domain.Lock()
 	domain.Status = "active"
+	domain.Unlock()
 
 	if cc.onLog != nil {
 		cc.onLog("INFO", fmt.Sprintf("Completed CVE scan for %s", domain.Name))

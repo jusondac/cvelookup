@@ -91,6 +91,11 @@ func (sm *StateManager) AddDomain(domain *models.Domain) {
 	sm.state.AddDomain(domain)
 }
 
+// DeleteDomain removes a domain from the state
+func (sm *StateManager) DeleteDomain(domainName string) {
+	sm.state.DeleteDomain(domainName)
+}
+
 // AddCVE adds a CVE to the state
 func (sm *StateManager) AddCVE(cve *models.CVE) {
 	sm.state.AddCVE(cve)
@@ -98,7 +103,9 @@ func (sm *StateManager) AddCVE(cve *models.CVE) {
 	// Update CVE count for the domain
 	for _, domain := range sm.state.Domains {
 		if domain.Name == cve.DomainName {
+			domain.Lock()
 			domain.CVECount = len(sm.state.GetCVEsForDomain(domain.Name))
+			domain.Unlock()
 			break
 		}
 	}

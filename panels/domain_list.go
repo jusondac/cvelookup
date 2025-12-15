@@ -11,6 +11,7 @@ type DomainListPanel struct {
 	*tview.List
 	domains  []*models.Domain
 	onSelect func(int, *models.Domain)
+	updating bool // Flag to prevent callback loops
 }
 
 // NewDomainListPanel creates a new domain list panel
@@ -19,6 +20,9 @@ func NewDomainListPanel() *DomainListPanel {
 	list.SetBorder(true)
 	list.SetTitle(" Domains ")
 	list.ShowSecondaryText(false)
+	// Set selected item color
+	list.SetSelectedTextColor(tview.Styles.PrimaryTextColor)
+	list.SetSelectedBackgroundColor(tview.Styles.ContrastBackgroundColor)
 
 	panel := &DomainListPanel{
 		List:    list,
@@ -32,13 +36,20 @@ func NewDomainListPanel() *DomainListPanel {
 func (p *DomainListPanel) SetOnSelect(callback func(int, *models.Domain)) {
 	p.onSelect = callback
 
+	// CRITICAL: Guard callbacks to prevent recursion during refresh
 	p.List.SetSelectedFunc(func(index int, mainText string, secondaryText string, shortcut rune) {
+		if p.updating {
+			return // Skip callback during refresh
+		}
 		if index >= 0 && index < len(p.domains) {
 			callback(index, p.domains[index])
 		}
 	})
 
 	p.List.SetChangedFunc(func(index int, mainText string, secondaryText string, shortcut rune) {
+		if p.updating {
+			return // Skip callback during refresh
+		}
 		if index >= 0 && index < len(p.domains) {
 			callback(index, p.domains[index])
 		}
@@ -48,6 +59,17 @@ func (p *DomainListPanel) SetOnSelect(callback func(int, *models.Domain)) {
 // AddDomain adds a domain to the list
 func (p *DomainListPanel) AddDomain(domain *models.Domain) {
 	p.domains = append(p.domains, domain)
+	p.refresh()
+}
+
+// RemoveDomain removes a domain from the list
+func (p *DomainListPanel) RemoveDomain(domainName string) {
+	for i, d := range p.domains {
+		if d.Name == domainName {
+			p.domains = append(p.domains[:i], p.domains[i+1:]...)
+			break
+		}
+	}
 	p.refresh()
 }
 
@@ -73,22 +95,41 @@ func (p *DomainListPanel) GetSelected() (*models.Domain, int) {
 
 // refresh updates the list display
 func (p *DomainListPanel) refresh() {
+	// CRITICAL: Set flag to prevent callbacks during refresh
+	p.updating = true
+
+	// Save current selection
+	currentIndex := p.GetCurrentItem()
+
 	p.List.Clear()
 
-	for i, domain := range p.domains {
+	for _, domain := range p.domains {
+		domain.Lock()
+		status := domain.Status
+		name := domain.Name
+		domain.Unlock()
+
 		statusIcon := "●"
 		color := "green"
 
-		switch domain.Status {
+		switch status {
 		case "scanning":
 			color = "yellow"
 		case "error":
 			color = "red"
 		}
 
-		text := "[" + color + "]" + statusIcon + "[white] " + domain.Name
-		p.List.AddItem(text, "", rune(i+'0'), nil)
+		text := "[" + color + "]" + statusIcon + "[white] " + name
+		p.List.AddItem(text, "", 0, nil)
 	}
+
+	// Restore selection if valid
+	if currentIndex >= 0 && currentIndex < len(p.domains) {
+		p.SetCurrentItem(currentIndex)
+	}
+
+	// CRITICAL: Clear flag AFTER all operations complete
+	p.updating = false
 }
 
 // UpdateDomain updates a specific domain and refreshes the list

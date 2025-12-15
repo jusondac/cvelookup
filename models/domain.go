@@ -2,17 +2,19 @@ package models
 
 import (
 	"fmt"
+	"sync"
 	"time"
 )
 
 // Domain represents a domain to be scanned
 type Domain struct {
-	Name        string    `json:"name"`
-	IP          string    `json:"ip"`
-	AddedAt     time.Time `json:"added_at"`
-	LastChecked time.Time `json:"last_checked"`
-	Status      string    `json:"status"` // active, scanning, error
-	CVECount    int       `json:"cve_count"`
+	Name        string     `json:"name"`
+	IP          string     `json:"ip"`
+	AddedAt     time.Time  `json:"added_at"`
+	LastChecked time.Time  `json:"last_checked"`
+	Status      string     `json:"status"` // active, scanning, error
+	CVECount    int        `json:"cve_count"`
+	mu          sync.Mutex `json:"-"`
 }
 
 // NewDomain creates a new domain instance
@@ -24,8 +26,21 @@ func NewDomain(name string) *Domain {
 	}
 }
 
+// Lock locks the domain mutex
+func (d *Domain) Lock() {
+	d.mu.Lock()
+}
+
+// Unlock unlocks the domain mutex
+func (d *Domain) Unlock() {
+	d.mu.Unlock()
+}
+
 // GetInfo returns a map of domain information for display
 func (d *Domain) GetInfo() map[string]string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
 	info := make(map[string]string)
 	info["Domain"] = d.Name
 	info["IP Address"] = d.IP
