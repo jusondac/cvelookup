@@ -40,7 +40,7 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 
 	// Run nmap -T4 (aggressive timing) -F (fast scan, top 100 ports)
 	cmd := exec.Command("nmap", "-T4", "-F", ip)
-	
+
 	// Get stdout pipe
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -54,6 +54,8 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 
 	// Read output line by line
 	scanner := bufio.NewScanner(stdout)
+	var discoveredPorts []models.PortInfo
+
 	for scanner.Scan() {
 		line := scanner.Text()
 		if ns.onLog != nil {
@@ -62,7 +64,29 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 				ns.onLog("SCAN", fmt.Sprintf("[%s] %s", name, line))
 			}
 		}
+
+		// Parse port line: 80/tcp open http
+		if strings.Contains(line, "/tcp") && strings.Contains(line, "open") {
+			parts := strings.Fields(line)
+			if len(parts) >= 3 {
+				portProto := strings.Split(parts[0], "/")
+				if len(portProto) == 2 {
+					portInfo := models.PortInfo{
+						Port:     portProto[0],
+						Protocol: portProto[1],
+						State:    parts[1],
+						Service:  parts[2],
+					}
+					discoveredPorts = append(discoveredPorts, portInfo)
+				}
+			}
+		}
 	}
+
+	// Update domain with discovered ports
+	domain.Lock()
+	domain.Ports = discoveredPorts
+	domain.Unlock()
 
 	// Wait for command to finish
 	if err := cmd.Wait(); err != nil {
