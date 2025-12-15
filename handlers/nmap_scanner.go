@@ -38,8 +38,8 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 		ns.onLog("INFO", fmt.Sprintf("Starting nmap scan for %s (%s)", name, ip))
 	}
 
-	// Run nmap -T4 (aggressive timing) -F (fast scan, top 100 ports)
-	cmd := exec.Command("nmap", "-T4", "-F", ip)
+	// Run nmap -sV --script vulners --script-args vulners.verbosity=1 <ip>
+	cmd := exec.Command("nmap", "-sV", "--script", "vulners", "--script-args", "vulners.verbosity=1", ip)
 
 	// Get stdout pipe
 	stdout, err := cmd.StdoutPipe()
@@ -60,7 +60,7 @@ func (ns *NmapScanner) ScanDomain(domain *models.Domain) error {
 		line := scanner.Text()
 		if ns.onLog != nil {
 			// Filter interesting lines to log
-			if strings.Contains(line, "open") || strings.Contains(line, "Nmap scan report") {
+			if strings.Contains(line, "open") || strings.Contains(line, "Nmap scan report") || strings.Contains(line, "|") {
 				ns.onLog("SCAN", fmt.Sprintf("[%s] %s", name, line))
 			}
 		}
