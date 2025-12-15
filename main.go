@@ -203,55 +203,81 @@ func (a *App) addDomain() {
 	})
 
 	form.AddButton("Add", func() {
-		if domainName != "" {
-			domain, err := a.domainHandler.AddDomain(domainName)
-			if err != nil {
-				a.nmapLog.LogError(fmt.Sprintf("Failed to add domain: %s", err))
-			} else {
-				// Add domain to list immediately
-				a.domainList.AddDomain(domain)
-				a.nmapLog.LogInfo(fmt.Sprintf("Added domain: %s", domainName))
-
-				// Save state immediately
-				if err := a.stateManager.Save(); err != nil {
-					a.nmapLog.LogError(fmt.Sprintf("Failed to save state: %s", err))
-				} else {
-					a.nmapLog.LogInfo("State saved successfully")
-				}
-
-				// Resolve domain IP in background
-				go func(d *models.Domain) {
-					a.domainHandler.ResolveDomain(d)
-					a.app.QueueUpdateDraw(func() {
-						// Update the domain in the list with the resolved IP
-						index := -1
-						for i, dom := range a.domainList.GetDomains() {
-							if dom.Name == d.Name {
-								index = i
-								break
-							}
-						}
-						if index >= 0 {
-							a.domainList.UpdateDomain(index, d)
-							// If this domain is selected, update the info panel
-							selected, _ := a.domainList.GetSelected()
-							if selected != nil && selected.Name == d.Name {
-								a.domainInfo.UpdateDetails(d.GetInfo())
-							}
-						}
-
-						// Save state again after IP is resolved
-						if err := a.stateManager.Save(); err != nil {
-							a.nmapLog.LogError(fmt.Sprintf("Failed to save state after IP resolution: %s", err))
-						} else {
-							a.nmapLog.LogInfo(fmt.Sprintf("Updated state with IP for %s", d.Name))
-						}
-					})
-				}(domain)
-			}
-		}
+		// Capture input immediately
+		inputName := domainName
+		
+		// Close modal IMMEDIATELY - never block the UI thread
 		a.app.SetRoot(a.grid, true)
 		a.app.SetFocus(a.domainList)
+		
+		// All logic runs in background goroutine
+		go func() {
+			// Validate input
+			if inputName == "" {
+				a.app.QueueUpdateDraw(func() {
+					a.nmapLog.LogWarning("Domain name cannot be empty")
+				})
+				return
+			}
+			
+			// Add domain (this touches state, do it in goroutine)
+			domain, err := a.domainHandler.AddDomain(inputName)
+			if err != nil {
+				a.app.QueueUpdateDraw(func() {
+					a.nmapLog.LogError(fmt.Sprintf("Failed to add domain: %s", err))
+				})
+				return
+			}
+			
+			// Queue minimal UI update
+			a.app.QueueUpdateDraw(func() {
+				a.domainList.AddDomain(domain)
+				a.nmapLog.LogInfo(fmt.Sprintf("Added domain: %s", inputName))
+			})
+			
+			// Save state (I/O operation, keep in goroutine)
+			if err := a.stateManager.Save(); err != nil {
+				a.app.QueueUpdateDraw(func() {
+					a.nmapLog.LogError(fmt.Sprintf("Failed to save state: %s", err))
+				})
+			} else {
+				a.app.QueueUpdateDraw(func() {
+					a.nmapLog.LogInfo("State saved successfully")
+				})
+			}
+			
+			// Resolve domain IP (network-like operation)
+			a.domainHandler.ResolveDomain(domain)
+			
+			// Queue UI update for resolved IP
+			a.app.QueueUpdateDraw(func() {
+				// Find and update domain
+				domains := a.domainList.GetDomains()
+				for i, d := range domains {
+					if d.Name == domain.Name {
+						a.domainList.UpdateDomain(i, domain)
+						
+						// Update info panel if this domain is selected
+						selected, _ := a.domainList.GetSelected()
+						if selected != nil && selected.Name == domain.Name {
+							a.domainInfo.UpdateDetails(domain.GetInfo())
+						}
+						break
+					}
+				}
+			})
+			
+			// Save state again after IP resolution (I/O)
+			if err := a.stateManager.Save(); err != nil {
+				a.app.QueueUpdateDraw(func() {
+					a.nmapLog.LogError(fmt.Sprintf("Failed to save state after IP resolution: %s", err))
+				})
+			} else {
+				a.app.QueueUpdateDraw(func() {
+					a.nmapLog.LogInfo(fmt.Sprintf("Updated state with IP for %s", domain.Name))
+				})
+			}
+		}()
 	})
 
 	form.AddButton("Cancel", func() {
